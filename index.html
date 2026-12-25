@@ -251,6 +251,22 @@
         }
         body.playing .pause-button { opacity: 1; pointer-events: auto; }
         .pause-button:hover { color: var(--cyan); border-color: rgba(102,246,227,.55); }
+        .sound-button {
+            position: fixed;
+            z-index: 3;
+            top: 19px;
+            right: 70px;
+            width: 33px;
+            height: 33px;
+            color: #abb5c8;
+            background: rgba(13,17,29,.72);
+            border: 1px solid var(--line);
+            border-radius: 50%;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .sound-button:hover { color: var(--cyan); border-color: rgba(102,246,227,.55); }
+        .sound-button.muted { color: #7a8394; }
         .toast {
             position: fixed;
             z-index: 2;
@@ -276,6 +292,7 @@
             .hud-value { font-size: 21px; }
             .health-wrap { width: 112px; }
             .pause-button { top: max(11px, env(safe-area-inset-top)); right: 17px; }
+            .sound-button { top: max(11px, env(safe-area-inset-top)); right: 59px; }
             .boss-wrap { top: max(12px, env(safe-area-inset-top)); width: 42vw; }
             .boss-copy { font-size: 8px; }
             .upgrade-list { gap: 7px; }
@@ -328,6 +345,7 @@
         <div class="boss-track"><div class="boss-fill" id="boss-fill"></div></div>
     </div>
 
+    <button class="sound-button" id="sound-button" type="button" aria-label="Sound ausschalten" title="Sound ausschalten">♪</button>
     <button class="pause-button" id="pause-button" type="button" aria-label="Pause game">Ⅱ</button>
     <div class="toast" id="toast" aria-live="polite"></div>
 
@@ -420,9 +438,109 @@
         let aim = { x: 0, y: 0 };
         let mouse = { x: 0, y: 0, active: false, firing: false };
         let joystick = null;
+        let audioContext = null;
+        let muted = false;
+
+        try { muted = localStorage.getItem("neon-rift-muted") === "1"; } catch (error) { muted = false; }
+
+        function ensureAudio() {
+            if (muted) return null;
+            if (!audioContext) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return null;
+                audioContext = new AudioContextClass();
+            }
+            if (audioContext.state === "suspended") audioContext.resume();
+            return audioContext;
+        }
+
+        function playTone(startFrequency, endFrequency, duration, type, volume, delay) {
+            const audio = ensureAudio();
+            if (!audio) return;
+            const start = audio.currentTime + (delay || 0);
+            const oscillator = audio.createOscillator();
+            const gain = audio.createGain();
+            oscillator.type = type || "sine";
+            oscillator.frequency.setValueAtTime(startFrequency, start);
+            oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, endFrequency), start + duration);
+            gain.gain.setValueAtTime(Math.max(.0001, volume), start);
+            gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+            oscillator.connect(gain);
+            gain.connect(audio.destination);
+            oscillator.start(start);
+            oscillator.stop(start + duration + .02);
+        }
+
+        function playNoise(duration, volume, delay) {
+            const audio = ensureAudio();
+            if (!audio) return;
+            const start = audio.currentTime + (delay || 0);
+            const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * duration), audio.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+            const source = audio.createBufferSource();
+            const gain = audio.createGain();
+            source.buffer = buffer;
+            gain.gain.setValueAtTime(volume, start);
+            gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+            source.connect(gain);
+            gain.connect(audio.destination);
+            source.start(start);
+        }
+
+        function sound(name) {
+            if (muted) return;
+            if (name === "shoot") {
+                playTone(720, 260, .055, "square", .018);
+            } else if (name === "hit") {
+                playTone(210, 110, .07, "triangle", .035);
+            } else if (name === "kill") {
+                playTone(170, 55, .11, "triangle", .045);
+                playTone(420, 190, .08, "sine", .018, .025);
+            } else if (name === "boss-kill") {
+                playTone(130, 45, .38, "sawtooth", .055);
+                playTone(260, 65, .32, "triangle", .04, .08);
+                playNoise(.28, .018, .05);
+            } else if (name === "damage") {
+                playTone(150, 48, .18, "sawtooth", .065);
+                playNoise(.12, .025);
+            } else if (name === "dash") {
+                playNoise(.16, .045);
+                playTone(220, 620, .14, "triangle", .025);
+            } else if (name === "pickup") {
+                playTone(520, 720, .09, "sine", .04);
+                playTone(780, 1040, .12, "sine", .025, .08);
+            } else if (name === "upgrade") {
+                [440, 554, 659, 880].forEach((frequency, index) => playTone(frequency, frequency * 1.01, .16, "sine", .028, index * .075));
+            } else if (name === "wave") {
+                playTone(260, 520, .18, "triangle", .04);
+                playTone(390, 780, .22, "triangle", .025, .12);
+            } else if (name === "boss") {
+                playTone(82, 55, .55, "sawtooth", .055);
+                playTone(110, 73, .45, "triangle", .045, .12);
+            } else if (name === "gameover") {
+                playTone(220, 55, .7, "sawtooth", .055);
+                playTone(165, 48, .75, "triangle", .04, .12);
+            } else if (name === "pause") {
+                playTone(340, 220, .09, "triangle", .025);
+            } else if (name === "resume") {
+                playTone(220, 440, .09, "triangle", .025);
+            } else if (name === "enemy-shot") {
+                playTone(180, 120, .09, "triangle", .012);
+            }
+        }
+
+        function updateSoundButton() {
+            const button = $("sound-button");
+            button.classList.toggle("muted", muted);
+            button.textContent = muted ? "×" : "♪";
+            button.setAttribute("aria-label", muted ? "Sound einschalten" : "Sound ausschalten");
+            button.title = muted ? "Sound einschalten" : "Sound ausschalten";
+        }
 
         try { best = Number(localStorage.getItem("neon-rift-best")) || 0; } catch (error) { best = 0; }
         $("menu-best").textContent = formatScore(best);
+        updateSoundButton();
 
         function formatScore(value) { return Math.floor(value).toString().padStart(6, "0"); }
         function random(min, max) { return min + Math.random() * (max - min); }
@@ -478,6 +596,7 @@
         }
 
         function startRun() {
+            ensureAudio();
             score = 0; kills = 0; wave = 1;
             bullets.length = 0; enemyBullets.length = 0; enemies.length = 0; particles.length = 0; pickups.length = 0;
             player = makePlayer();
@@ -497,7 +616,7 @@
             if (wave % 3 === 0) {
                 spawnBoss();
                 bossSpawned = true;
-            }
+            } else sound("wave");
         }
 
         function announce(message) {
@@ -530,6 +649,7 @@
             ui.bossFill.style.width = "100%";
             ui.bossLabel.textContent = "100%";
             announce("WARDEN INBOUND");
+            sound("boss");
         }
 
         function spawnParticles(x, y, color, amount, force) {
@@ -544,6 +664,7 @@
         }
 
         function shoot() {
+            sound("shoot");
             const angle = Math.atan2(aim.y - player.y, aim.x - player.x);
             const count = player.shots;
             for (let i = 0; i < count; i++) {
@@ -561,6 +682,7 @@
 
         function damagePlayer(amount) {
             if (player.invulnerable > 0 || player.dashDuration > 0) return;
+            sound("damage");
             player.health -= amount;
             player.invulnerable = .8;
             shake = Math.max(shake, 9);
@@ -572,6 +694,8 @@
         function killEnemy(index) {
             const enemy = enemies[index];
             enemies.splice(index, 1);
+            if (enemy.type === "boss") sound("boss-kill");
+            else sound("kill");
             kills++;
             score += enemy.type === "boss" ? 1500 + wave * 100 : enemy.type === "shooter" ? 160 : 100;
             spawnParticles(enemy.x, enemy.y, enemy.color, enemy.type === "boss" ? 34 : 13, enemy.type === "boss" ? 230 : 135);
@@ -586,6 +710,7 @@
         function endRun() {
             state = "gameover";
             mouse.firing = false;
+            sound("gameover");
             best = Math.max(best, score);
             try { localStorage.setItem("neon-rift-best", String(best)); } catch (error) { /* Storage may be disabled by the browser. */ }
             $("gameover-best").textContent = formatScore(best);
@@ -610,6 +735,8 @@
                 button.querySelector(".upgrade-name").textContent = upgrade.name;
                 button.querySelector(".upgrade-desc").textContent = upgrade.description;
                 button.addEventListener("click", () => {
+                    ensureAudio();
+                    sound("upgrade");
                     upgrade.apply(player);
                     player.health = Math.min(player.maxHealth, player.health + 12);
                     wave++;
@@ -630,9 +757,11 @@
             if (state === "playing") {
                 state = "paused";
                 mouse.firing = false;
+                sound("pause");
                 setLayer("pause-layer");
             } else if (state === "paused") {
                 state = "playing";
+                sound("resume");
                 setLayer(null);
             }
         }
@@ -649,6 +778,7 @@
             player.dashAngle = Math.atan2(dy, dx);
             player.dashDuration = .16;
             player.dashCooldown = 1.35;
+            sound("dash");
             spawnParticles(player.x, player.y, "#66f6e3", 11, 110);
         }
 
@@ -707,6 +837,7 @@
                     if (distance(bullet, enemy) < enemy.radius + bullet.radius) {
                         enemy.hp -= bullet.damage;
                         enemy.hit = .09;
+                        sound("hit");
                         spawnParticles(bullet.x, bullet.y, enemy.color, 4, 65);
                         bullets.splice(i, 1);
                         consumed = true;
@@ -745,6 +876,7 @@
                     if (enemy.shootTimer <= 0) {
                         const a = Math.atan2(player.y - enemy.y, player.x - enemy.x);
                         enemyBullets.push({ x: enemy.x, y: enemy.y, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, radius: 5, life: 4 });
+                        sound("enemy-shot");
                         enemy.shootTimer = random(1.7, 2.5);
                     }
                 } else {
@@ -780,6 +912,7 @@
                 pickup.life -= dt; pickup.phase += dt;
                 if (distance(pickup, player) < pickup.radius + player.radius) {
                     player.health = Math.min(player.maxHealth, player.health + 18);
+                    sound("pickup");
                     spawnParticles(pickup.x, pickup.y, "#66f6e3", 12, 90);
                     pickups.splice(i, 1);
                     updateHud();
@@ -1010,6 +1143,15 @@
         $("again-button").addEventListener("click", startRun);
         $("pause-button").addEventListener("click", togglePause);
         $("resume-button").addEventListener("click", togglePause);
+        $("sound-button").addEventListener("click", () => {
+            muted = !muted;
+            try { localStorage.setItem("neon-rift-muted", muted ? "1" : "0"); } catch (error) { /* Storage may be disabled by the browser. */ }
+            updateSoundButton();
+            if (!muted) {
+                ensureAudio();
+                sound("resume");
+            }
+        });
         document.addEventListener("visibilitychange", () => {
             if (document.hidden && state === "playing") togglePause();
         });
