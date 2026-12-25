@@ -192,6 +192,89 @@
             gap: 14px;
             align-items: stretch;
         }
+        .demo-label {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 13px 0 7px;
+            color: #c7d0df;
+            font-size: 12px;
+        }
+        .demo-label output { color: var(--gold); font-family: Consolas, "Courier New", monospace; }
+        .demo-range { width: 100%; margin: 5px 0 8px; accent-color: var(--cyan); cursor: pointer; }
+        .demo-hint { color: var(--muted); font-size: 11px; line-height: 1.55; }
+        .flight-track {
+            position: relative;
+            height: 86px;
+            margin: 13px 0 12px;
+            overflow: hidden;
+            background:
+                linear-gradient(rgba(102, 246, 227, .035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(102, 246, 227, .035) 1px, transparent 1px),
+                #090d17;
+            background-size: 20px 20px;
+            border: 1px solid rgba(166, 185, 225, .16);
+            border-radius: 4px;
+        }
+        .flight-track::before {
+            position: absolute;
+            top: 50%;
+            right: 23px;
+            left: 23px;
+            border-top: 1px dashed rgba(166, 185, 225, .26);
+            content: "";
+        }
+        .flight-start {
+            position: absolute;
+            z-index: 1;
+            top: 50%;
+            left: 15px;
+            width: 5px;
+            height: 5px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #fff;
+            transform: translateY(-50%);
+        }
+        .flight-portal {
+            position: absolute;
+            top: 50%;
+            right: 15px;
+            width: 23px;
+            height: 23px;
+            border: 1px solid var(--pink);
+            border-radius: 50%;
+            box-shadow: 0 0 14px rgba(251, 90, 203, .6), inset 0 0 10px rgba(251, 90, 203, .35);
+            transform: translateY(-50%);
+        }
+        .flight-ship {
+            position: absolute;
+            z-index: 1;
+            top: 50%;
+            left: 23px;
+            display: grid;
+            width: 24px;
+            height: 28px;
+            place-items: center;
+            color: var(--cyan);
+            filter: drop-shadow(0 0 8px rgba(102, 246, 227, .8));
+            font-size: 23px;
+            line-height: 1;
+            transform: translateY(-50%);
+        }
+        .demo-button {
+            padding: 9px 12px;
+            color: var(--cyan);
+            background: rgba(102, 246, 227, .06);
+            border: 1px solid rgba(102, 246, 227, .35);
+            border-radius: 3px;
+            cursor: pointer;
+            font: 11px Consolas, "Courier New", monospace;
+            letter-spacing: .06em;
+        }
+        .demo-button:hover:not(:disabled) { background: rgba(102, 246, 227, .14); }
+        .demo-button:disabled { opacity: .6; cursor: wait; }
+        .demo-result { min-height: 34px; margin-top: 10px !important; }
         .note {
             padding: 19px;
             background: rgba(16, 22, 37, .82);
@@ -496,23 +579,33 @@
             <div class="callout"><strong>Merksatz:</strong> Eingabe → Regel → neues Bild. Wenn ein Treffer nicht klappt, kann man genau diese Schritte nacheinander überprüfen.</div>
         </section>
 
-        <section class="slide" data-title="Code ändern, im Browser testen" aria-labelledby="title-6" hidden>
-            <p class="eyebrow">05 · Dein erster eigener Umbau</p>
-            <h2 id="title-6">Code ändern, im Browser testen</h2>
-            <p class="lead">Den Code bearbeitest du in einem Code-Editor wie VS Code. Der Browser zeigt dir danach, ob deine Änderung funktioniert.</p>
+        <section class="slide" data-title="Spielgeschwindigkeit ausprobieren" aria-labelledby="title-6" hidden>
+            <p class="eyebrow">05 · Probier es direkt aus</p>
+            <h2 id="title-6">Ändere die Zahl. Sieh, was passiert.</h2>
+            <p class="lead">In einem echten Spielcode bestimmt <code>speed</code>, wie schnell das Raumschiff fliegt. Teste es hier mit einem Regler.</p>
             <div class="two-col">
                 <div class="note">
-                    <span class="file-tag">1 · In VS Code: index.html öffnen</span>
-                    <p>Suche im Code nach <code>makePlayer</code>. Dort steht die Geschwindigkeit:</p>
-                    <pre class="code">speed: <span class="value">250</span></pre>
-                    <p>Ändere <strong>250</strong> in <strong>320</strong> und speichere die Datei mit <kbd>Strg</kbd> + <kbd>S</kbd>.</p>
+                    <span class="file-tag">CODE · JavaScript</span>
+                    <pre class="code">speed: <output id="demo-code-speed" for="demo-speed" aria-live="polite">250</output></pre>
+                    <label class="demo-label" for="demo-speed">
+                        <span>Geschwindigkeit</span>
+                        <output id="demo-speed-label" for="demo-speed">250 px/s</output>
+                    </label>
+                    <input class="demo-range" id="demo-speed" type="range" min="100" max="500" step="10" value="250" aria-describedby="demo-explanation">
+                    <p class="demo-hint" id="demo-explanation">Zieh den Regler. Die Zahl im Code-Beispiel ändert sich mit.</p>
                 </div>
-                <div class="note pink-note">
-                    <span class="file-tag">2 · Im Browser: Spiel ausprobieren</span>
-                    <p>Öffne die gespeicherte <code>index.html</code> im Browser und lade die Seite neu. Jetzt sollte das Schiff schneller sein.</p>
+                <div class="note">
+                    <span class="file-tag">VORSCHAU · Probeflug</span>
+                    <div class="flight-track" id="flight-track" role="img" aria-label="Ein Raumschiff fliegt zum leuchtenden Portal">
+                        <span class="flight-start" aria-hidden="true"></span>
+                        <span class="flight-ship" id="demo-ship" aria-hidden="true">▲</span>
+                        <span class="flight-portal" aria-hidden="true"></span>
+                    </div>
+                    <button class="demo-button" id="demo-flight" type="button">PROBEFLUG STARTEN ↗</button>
+                    <p class="demo-hint demo-result" id="demo-result" aria-live="polite">Wähle ein Tempo und starte den Probeflug.</p>
                 </div>
             </div>
-            <div class="callout"><strong>Wichtig:</strong> Im Browser kannst du das Spiel spielen, aber nicht den Code ändern. Dafür brauchst du einen Computer mit Code-Editor. Das Handy eignet sich zum Spielen und Anschauen.</div>
+            <div class="callout"><strong>Das ist nur eine Demo.</strong> Der Regler ändert nicht Neon Rift selbst. Für dein echtes Spiel öffnest du <code>index.html</code> in VS Code und änderst dort <code>speed: 250</code>. Im Browser probierst du die gespeicherte Änderung aus.</div>
         </section>
 
         <section class="slide" data-title="Deine Ideen" aria-labelledby="title-7" hidden>
@@ -624,6 +717,7 @@
             next.addEventListener("click", () => showSlide(current === slides.length - 1 ? 0 : current + 1));
             document.addEventListener("keydown", (event) => {
                 if (event.altKey || event.ctrlKey || event.metaKey) return;
+                if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target.isContentEditable) return;
                 if (event.key === "ArrowRight" || event.key === "PageDown") {
                     event.preventDefault();
                     showSlide(current + 1);
@@ -635,6 +729,42 @@
                 } else if (event.key === "End") {
                     showSlide(slides.length - 1);
                 }
+            });
+
+            const speedInput = document.getElementById("demo-speed");
+            const codeSpeed = document.getElementById("demo-code-speed");
+            const speedLabel = document.getElementById("demo-speed-label");
+            const flightTrack = document.getElementById("flight-track");
+            const demoShip = document.getElementById("demo-ship");
+            const flightButton = document.getElementById("demo-flight");
+            const flightResult = document.getElementById("demo-result");
+            let flightTimer = 0;
+
+            function updateSpeedDemo() {
+                const speed = Number(speedInput.value);
+                codeSpeed.value = String(speed);
+                speedLabel.value = speed + " px/s";
+            }
+
+            speedInput.addEventListener("input", updateSpeedDemo);
+            flightButton.addEventListener("click", () => {
+                window.clearTimeout(flightTimer);
+                const speed = Number(speedInput.value);
+                const distance = Math.max(0, flightTrack.clientWidth - 62);
+                const duration = distance / speed * 1000;
+
+                demoShip.style.transition = "none";
+                demoShip.style.transform = "translateY(-50%)";
+                void demoShip.offsetWidth;
+                demoShip.style.transition = "transform " + duration + "ms linear";
+                demoShip.style.transform = "translate(" + distance + "px, -50%)";
+                flightButton.disabled = true;
+                flightResult.textContent = "Bei " + speed + " px/s dauert der Flug etwa " + (duration / 1000).toFixed(1) + " Sekunden.";
+
+                flightTimer = window.setTimeout(() => {
+                    flightButton.disabled = false;
+                    flightButton.textContent = "NOCH EINMAL ↻";
+                }, duration);
             });
 
             showSlide(0);
