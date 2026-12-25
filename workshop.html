@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080a12">
+    <meta name="description" content="Lernfolien: So entsteht ein Browser-Spiel – von der eigenen Idee bis zur Veröffentlichung.">
+    <title>Vom Spiel zur eigenen Idee — Neon Rift Lernfolien</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #080a12;
+            --panel: #101625;
+            --line: rgba(166, 185, 225, .17);
+            --text: #f1f3fa;
+            --muted: #a0abc0;
+            --cyan: #66f6e3;
+            --pink: #fb5acb;
+            --gold: #ffd37b;
+            font-family: "Trebuchet MS", Arial, sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+            color: var(--text);
+            background:
+                radial-gradient(ellipse at 50% 43%, rgba(39, 57, 102, .3), transparent 58%),
+                var(--bg);
+        }
+        a { color: inherit; }
+        button { font: inherit; }
+        .topbar {
+            position: fixed;
+            z-index: 2;
+            top: 0;
+            right: 0;
+            left: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 58px;
+            padding: 0 25px;
+            background: rgba(8, 10, 18, .76);
+            border-bottom: 1px solid rgba(166, 185, 225, .1);
+            backdrop-filter: blur(12px);
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+        }
+        .brand-mark {
+            display: grid;
+            width: 25px;
+            height: 25px;
+            place-items: center;
+            color: var(--cyan);
+            border: 1px solid rgba(102, 246, 227, .55);
+            transform: rotate(45deg);
+        }
+        .brand-mark span { transform: rotate(-45deg); }
+        .exit-link, .nav-button {
+            color: var(--muted);
+            background: transparent;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            text-decoration: none;
+            transition: color .15s, border-color .15s, background .15s;
+        }
+        .exit-link { padding: 8px 11px; font-size: 11px; }
+        .exit-link:hover, .nav-button:hover:not(:disabled) {
+            color: var(--cyan);
+            border-color: rgba(102, 246, 227, .55);
+            background: rgba(102, 246, 227, .05);
+        }
+        .progress-track {
+            position: fixed;
+            z-index: 3;
+            top: 57px;
+            right: 0;
+            left: 0;
+            height: 2px;
+            background: rgba(255, 255, 255, .07);
+        }
+        .progress-bar {
+            width: 10%;
+            height: 100%;
+            background: var(--cyan);
+            box-shadow: 0 0 12px rgba(102, 246, 227, .6);
+            transition: width .25s ease;
+        }
+        main {
+            display: grid;
+            min-height: 100svh;
+            place-items: center;
+            padding: 82px 22px 94px;
+        }
+        .slide {
+            width: min(900px, 100%);
+            animation: arrive .22s ease-out;
+        }
+        .slide[hidden] { display: none; }
+        @keyframes arrive {
+            from { opacity: 0; transform: translateY(7px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .eyebrow {
+            margin-bottom: 12px;
+            color: var(--cyan);
+            font: 11px/1.4 Consolas, "Courier New", monospace;
+            letter-spacing: .19em;
+            text-transform: uppercase;
+        }
+        h1, h2, h3, p { margin-top: 0; }
+        h1, h2 {
+            margin-bottom: 14px;
+            font-weight: 800;
+            letter-spacing: -.035em;
+            line-height: .98;
+        }
+        h1 { max-width: 760px; font-size: clamp(52px, 10vw, 96px); }
+        h2 { font-size: clamp(36px, 6vw, 61px); }
+        h3 { margin-bottom: 8px; font-size: 18px; }
+        .lead {
+            max-width: 690px;
+            margin-bottom: 25px;
+            color: #c0c9d9;
+            font-size: clamp(15px, 2.2vw, 19px);
+            line-height: 1.65;
+        }
+        .accent { color: var(--cyan); }
+        .pink { color: var(--pink); }
+        .gold { color: var(--gold); }
+        .muted { color: var(--muted); }
+        .cover { text-align: center; }
+        .cover .eyebrow { margin-bottom: 18px; }
+        .cover h1 { margin-right: auto; margin-left: auto; }
+        .cover .lead { margin-right: auto; margin-left: auto; }
+        .cover-stamp {
+            display: inline-block;
+            margin-bottom: 13px;
+            padding: 7px 10px;
+            color: var(--gold);
+            border: 1px solid rgba(255, 211, 123, .28);
+            border-radius: 3px;
+            font: 10px Consolas, "Courier New", monospace;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+        }
+        .cover-mark {
+            width: 94px;
+            height: 94px;
+            margin: 0 auto 25px;
+            color: var(--cyan);
+            filter: drop-shadow(0 0 22px rgba(102, 246, 227, .27));
+        }
+        .cover-mark svg { width: 100%; height: 100%; }
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 13px;
+            margin-top: 24px;
+        }
+        .card {
+            min-height: 146px;
+            padding: 18px;
+            background: linear-gradient(145deg, rgba(23, 31, 49, .95), rgba(12, 16, 28, .94));
+            border: 1px solid var(--line);
+            border-radius: 5px;
+        }
+        .card .icon {
+            display: block;
+            margin-bottom: 11px;
+            color: var(--cyan);
+            font: 21px Consolas, "Courier New", monospace;
+        }
+        .card p, .note p {
+            margin-bottom: 0;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.65;
+        }
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            align-items: stretch;
+        }
+        .note {
+            padding: 19px;
+            background: rgba(16, 22, 37, .82);
+            border: 1px solid var(--line);
+            border-radius: 5px;
+        }
+        .note h3 { color: var(--cyan); }
+        .note.pink-note h3 { color: var(--pink); }
+        .note.gold-note h3 { color: var(--gold); }
+        .flow {
+            display: flex;
+            align-items: stretch;
+            justify-content: center;
+            gap: 9px;
+            margin: 24px 0;
+        }
+        .flow-step {
+            display: grid;
+            flex: 1;
+            min-height: 100px;
+            place-content: center;
+            gap: 7px;
+            padding: 13px;
+            text-align: center;
+            background: rgba(16, 22, 37, .9);
+            border: 1px solid var(--line);
+            border-radius: 5px;
+        }
+        .flow-step strong { color: var(--cyan); font-size: 14px; }
+        .flow-step span { color: var(--muted); font-size: 11px; line-height: 1.4; }
+        .flow-arrow { align-self: center; color: var(--pink); font-size: 20px; }
+        .code {
+            overflow: auto;
+            margin: 14px 0;
+            padding: 15px 17px;
+            color: #d8e4f4;
+            background: #090d17;
+            border: 1px solid rgba(166, 185, 225, .16);
+            border-radius: 5px;
+            font: 12px/1.7 Consolas, "Courier New", monospace;
+            tab-size: 4;
+        }
+        .code .comment { color: #8591a7; }
+        .code .keyword { color: #cb9cff; }
+        .code .value { color: var(--gold); }
+        .code .function { color: var(--cyan); }
+        .file-tag {
+            display: inline-block;
+            margin-bottom: 8px;
+            padding: 4px 7px;
+            color: var(--cyan);
+            background: rgba(102, 246, 227, .07);
+            border: 1px solid rgba(102, 246, 227, .2);
+            border-radius: 3px;
+            font: 10px Consolas, "Courier New", monospace;
+        }
+        .callout {
+            margin-top: 16px;
+            padding: 13px 15px;
+            color: #c5cee0;
+            background: rgba(102, 246, 227, .055);
+            border-left: 3px solid var(--cyan);
+            font-size: 13px;
+            line-height: 1.65;
+        }
+        .terminal {
+            margin-top: 14px;
+            padding: 15px 17px;
+            background: #090d17;
+            border: 1px solid var(--line);
+            border-radius: 5px;
+        }
+        .terminal-line {
+            display: flex;
+            gap: 15px;
+            align-items: baseline;
+            padding: 7px 0;
+            border-bottom: 1px solid rgba(255,255,255,.055);
+        }
+        .terminal-line:last-child { border-bottom: 0; }
+        .terminal code {
+            flex: 0 0 215px;
+            color: var(--cyan);
+            font: 12px Consolas, "Courier New", monospace;
+        }
+        .terminal span { color: var(--muted); font-size: 12px; line-height: 1.5; }
+        .pipeline {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 9px;
+            margin-top: 24px;
+        }
+        .pipeline .card {
+            min-height: 132px;
+            padding: 14px 12px;
+        }
+        .pipeline .card h3 { font-size: 15px; }
+        .pipeline .card p { font-size: 11px; }
+        .number {
+            display: grid;
+            width: 24px;
+            height: 24px;
+            margin-bottom: 11px;
+            place-items: center;
+            color: #07110f;
+            background: var(--cyan);
+            border-radius: 50%;
+            font: 12px Consolas, "Courier New", monospace;
+        }
+        .challenge-list {
+            display: grid;
+            gap: 9px;
+            margin: 20px 0 0;
+            padding: 0;
+            list-style: none;
+            counter-reset: challenge;
+        }
+        .challenge-list li {
+            display: grid;
+            grid-template-columns: 30px 1fr;
+            gap: 11px;
+            align-items: start;
+            color: #c1cada;
+            font-size: 14px;
+            line-height: 1.6;
+            counter-increment: challenge;
+        }
+        .challenge-list li::before {
+            display: grid;
+            width: 25px;
+            height: 25px;
+            place-items: center;
+            color: var(--cyan);
+            border: 1px solid rgba(102, 246, 227, .4);
+            border-radius: 50%;
+            content: counter(challenge);
+            font: 11px Consolas, "Courier New", monospace;
+        }
+        .footer-nav {
+            position: fixed;
+            z-index: 2;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 66px;
+            padding: 0 25px;
+            background: rgba(8, 10, 18, .86);
+            border-top: 1px solid rgba(166, 185, 225, .1);
+            backdrop-filter: blur(12px);
+        }
+        .slide-counter {
+            min-width: 90px;
+            color: var(--muted);
+            font: 11px Consolas, "Courier New", monospace;
+            letter-spacing: .1em;
+        }
+        .nav-actions { display: flex; gap: 8px; }
+        .nav-button {
+            min-width: 105px;
+            padding: 9px 12px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .nav-button:disabled { opacity: .38; cursor: default; }
+        .keyboard-tip {
+            color: #7d879d;
+            font-size: 10px;
+        }
+        :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+        @media (max-width: 650px) {
+            .topbar { min-height: 52px; padding: 0 14px; }
+            .progress-track { top: 51px; }
+            main { padding: 72px 17px 83px; }
+            .card-grid { grid-template-columns: 1fr; gap: 9px; margin-top: 18px; }
+            .card { min-height: auto; padding: 14px; }
+            .card .icon { display: inline-block; margin: 0 8px 0 0; }
+            .card h3 { display: inline; }
+            .card p { margin-top: 7px; }
+            .two-col { grid-template-columns: 1fr; gap: 9px; }
+            .flow { gap: 4px; margin: 17px 0; }
+            .flow-step { min-height: 86px; padding: 8px 4px; }
+            .flow-step strong { font-size: 11px; }
+            .flow-step span { font-size: 9px; }
+            .flow-arrow { font-size: 15px; }
+            .pipeline { grid-template-columns: 1fr; gap: 7px; margin-top: 16px; }
+            .pipeline .card { min-height: auto; padding: 10px 12px; }
+            .pipeline .number { display: inline-grid; margin: 0 8px 0 0; vertical-align: middle; }
+            .pipeline .card h3 { display: inline; vertical-align: middle; }
+            .pipeline .card p { margin: 6px 0 0 33px; }
+            .terminal-line { display: block; }
+            .terminal code { display: block; margin-bottom: 4px; }
+            .footer-nav { min-height: 60px; padding: 0 14px; }
+            .keyboard-tip { display: none; }
+            .nav-button { min-width: 94px; }
+            .slide-counter { min-width: 65px; }
+        }
+        @media (max-height: 620px) and (min-width: 651px) {
+            main { padding-top: 68px; padding-bottom: 76px; }
+            .slide { transform: scale(.88); }
+            .slide[hidden] { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand"><span class="brand-mark"><span>✳</span></span> Neon Rift · Lernfolien</div>
+        <a class="exit-link" href="./index.html">Zurück zum Spiel ↗</a>
+    </header>
+    <div class="progress-track" role="progressbar" aria-label="Fortschritt der Folien" aria-valuemin="1" aria-valuemax="11" aria-valuenow="1">
+        <div class="progress-bar" id="progress"></div>
+    </div>
+
+    <main id="presentation" aria-live="off">
+        <section class="slide cover" data-title="Start" aria-labelledby="title-1">
+            <div class="cover-mark" aria-hidden="true">
+                <svg viewBox="0 0 100 100" fill="none">
+                    <path d="M50 5 94 50 50 95 6 50 50 5Z" stroke="currentColor" stroke-width="2"/>
+                    <path d="M50 23 77 50 50 77 23 50 50 23Z" stroke="currentColor" stroke-width="2" opacity=".6"/>
+                    <path d="M50 39 61 50 50 61 39 50 50 39Z" fill="currentColor"/>
+                </svg>
+            </div>
+            <p class="cover-stamp">Ein Mini-Kurs für Spiele-Erfinder</p>
+            <p class="eyebrow">Von der Spielidee bis ins Internet</p>
+            <h1 id="title-1">Bau dein<br><span class="accent">eigenes Spiel.</span></h1>
+            <p class="lead">Wir schauen hinter die Kulissen von <strong>Neon Rift</strong> – und du lernst, wie du daraus dein ganz eigenes Spiel machen kannst.</p>
+            <p class="muted">10 Lernschritte · ungefähr 10 Minuten · keine Vorkenntnisse nötig</p>
+        </section>
+
+        <section class="slide" data-title="Was ist das Web?" aria-labelledby="title-2" hidden>
+            <p class="eyebrow">01 · Erst mal die große Idee</p>
+            <h2 id="title-2">Was passiert, wenn du eine Webseite öffnest?</h2>
+            <p class="lead">Dein Browser – zum Beispiel Chrome – liest Baupläne und macht daraus eine Seite, mit der du spielen kannst.</p>
+            <div class="flow" aria-label="Ablauf einer Webseite">
+                <div class="flow-step"><strong>Spiel-Dateien</strong><span>HTML, CSS und JavaScript</span></div>
+                <span class="flow-arrow" aria-hidden="true">→</span>
+                <div class="flow-step"><strong>Browser</strong><span>liest und verarbeitet die Dateien</span></div>
+                <span class="flow-arrow" aria-hidden="true">→</span>
+                <div class="flow-step"><strong>Spiel im Fenster</strong><span>Du siehst und steuerst es</span></div>
+            </div>
+            <div class="callout">Eine Webseite ist nicht einfach ein Bild. Der Browser baut sie aus Anweisungen immer wieder neu zusammen.</div>
+        </section>
+
+        <section class="slide" data-title="Drei Zutaten" aria-labelledby="title-3" hidden>
+            <p class="eyebrow">02 · Die drei Zutaten einer Webseite</p>
+            <h2 id="title-3">HTML, CSS und JavaScript</h2>
+            <p class="lead">Stell dir ein Spiel wie eine Bühne vor. Jede Sprache hat einen anderen Job.</p>
+            <div class="card-grid">
+                <article class="card">
+                    <span class="icon">&lt;/&gt;</span><h3>HTML · der Bauplan</h3>
+                    <p>Legt fest, was es gibt: Überschrift, Knöpfe, Punktestand und die Spielfläche.</p>
+                </article>
+                <article class="card">
+                    <span class="icon">✳</span><h3>CSS · der Look</h3>
+                    <p>Bestimmt Farben, Größe, Schrift und wo alles auf dem Bildschirm steht.</p>
+                </article>
+                <article class="card">
+                    <span class="icon">⚙</span><h3>JavaScript · die Regeln</h3>
+                    <p>Reagiert auf deine Tasten und lässt Raumschiff, Gegner und Punkte lebendig werden.</p>
+                </article>
+            </div>
+            <div class="callout">In diesem Projekt steckt erst mal alles zusammen in <strong>index.html</strong>. Später kann man CSS und JavaScript in eigene Dateien auslagern.</div>
+        </section>
+
+        <section class="slide" data-title="Die Spielschleife" aria-labelledby="title-4" hidden>
+            <p class="eyebrow">03 · Das Spiel schaut immer wieder nach</p>
+            <h2 id="title-4">Eine Schleife macht die Action</h2>
+            <p class="lead">Das Spiel läuft in winzigen Schritten. So kann es dauernd nachsehen, ob du etwas machst, Regeln anwenden und das Bild auffrischen.</p>
+            <div class="flow" aria-label="Die drei Schritte der Spielschleife">
+                <div class="flow-step"><strong>1. Eingabe</strong><span>Drückst du eine Taste?</span></div>
+                <span class="flow-arrow" aria-hidden="true">→</span>
+                <div class="flow-step"><strong>2. Regeln</strong><span>Bewegt sich das Schiff? Trifft ein Schuss?</span></div>
+                <span class="flow-arrow" aria-hidden="true">→</span>
+                <div class="flow-step"><strong>3. Zeichnen</strong><span>Wie sieht das neue Bild aus?</span></div>
+            </div>
+            <pre class="code"><span class="comment">// Stark vereinfacht: immer wieder von vorn!</span>
+<span class="keyword">function</span> <span class="function">spielschleife</span>() {
+    <span class="function">eingabenLesen</span>();
+    <span class="function">spielRegelnAnwenden</span>();
+    <span class="function">bildZeichnen</span>();
+    requestAnimationFrame(spielschleife);
+}</pre>
+            <div class="callout">In Neon Rift heißen die echten Funktionen <code>update(dt)</code> und <code>draw()</code>. <code>requestAnimationFrame</code> bittet den Browser um den nächsten Bildschritt.</div>
+        </section>
+
+        <section class="slide" data-title="Ein Schuss" aria-labelledby="title-5" hidden>
+            <p class="eyebrow">04 · Verfolge einen Schuss durchs Spiel</p>
+            <h2 id="title-5">Von deiner Taste bis zum Treffer</h2>
+            <p class="lead">Ein kleiner Klick kann viele Schritte auslösen. Jeder davon hat einen Platz im Code.</p>
+            <div class="pipeline">
+                <article class="card"><span class="number">1</span><h3>Du zielst</h3><p>Maus oder Leertaste gibt die Richtung vor.</p></article>
+                <article class="card"><span class="number">2</span><h3>Schuss startet</h3><p><code>shoot()</code> erstellt ein neues Geschoss.</p></article>
+                <article class="card"><span class="number">3</span><h3>Spiel prüft</h3><p><code>update(dt)</code> bewegt den Schuss und sucht Gegner.</p></article>
+                <article class="card"><span class="number">4</span><h3>Treffer!</h3><p>Gegner verlieren Energie; besiegte Gegner bringen Punkte.</p></article>
+                <article class="card"><span class="number">5</span><h3>Bild erneuert</h3><p><code>draw()</code> malt den neuen Spielstand auf die Leinwand.</p></article>
+            </div>
+            <div class="callout"><strong>Merksatz:</strong> Eingabe → Regel → neues Bild. Wenn ein Treffer nicht klappt, kann man genau diese Schritte nacheinander überprüfen.</div>
+        </section>
+
+        <section class="slide" data-title="Mach das Spiel schneller" aria-labelledby="title-6" hidden>
+            <p class="eyebrow">05 · Dein erster eigener Umbau</p>
+            <h2 id="title-6">Ändere eine Zahl – spür den Unterschied</h2>
+            <p class="lead">Zum Beispiel: Dein Raumschiff soll schneller fliegen. Dafür musst du kein ganzes Spiel neu schreiben.</p>
+            <div class="two-col">
+                <div class="note">
+                    <span class="file-tag">index.html · suche nach makePlayer</span>
+                    <pre class="code">speed: <span class="value">250</span></pre>
+                    <p>Ändere die Zahl <strong>250</strong> in <strong>320</strong>. Speichere die Datei und lade das Spiel neu.</p>
+                </div>
+                <div class="note pink-note">
+                    <h3>Was hat sich geändert?</h3>
+                    <p><code>speed</code> ist eine Einstellung des Spielers. Eine größere Zahl bedeutet: Das Schiff legt in jedem Spielschritt eine längere Strecke zurück.</p>
+                </div>
+            </div>
+            <div class="callout"><strong>Dein Test:</strong> Spiel eine Runde mit 250 und eine mit 320. Welche Zahl macht mehr Spaß? Kannst du auch 180 ausprobieren?</div>
+        </section>
+
+        <section class="slide" data-title="Deine Ideen" aria-labelledby="title-7" hidden>
+            <p class="eyebrow">06 · Aus Neon Rift wird DEIN Spiel</p>
+            <h2 id="title-7">Was würdest du erfinden?</h2>
+            <p class="lead">Gute Spiele fangen mit einer eigenen Idee an – nicht damit, dass man alles auf einmal programmiert.</p>
+            <div class="card-grid">
+                <article class="card"><span class="icon">01</span><h3>Eine neue Welt</h3><p>Unterwasser, Weltraum, Dschungel oder ein Süßigkeiten-Planet?</p></article>
+                <article class="card"><span class="icon">02</span><h3>Neue Gegner</h3><p>Schleim-Monster, fliegende Tacos oder Roboter, die weglaufen?</p></article>
+                <article class="card"><span class="icon">03</span><h3>Neue Regeln</h3><p>Was passiert, wenn du ausweichst, sammelst oder eine Runde gewinnst?</p></article>
+            </div>
+            <div class="callout"><strong>Erfinder-Trick:</strong> Beschreibe eine Änderung in einem Satz. Ändere dann nur eine Sache, teste sie und entscheide, was als Nächstes kommt.</div>
+        </section>
+
+        <section class="slide" data-title="Was ist Git?" aria-labelledby="title-8" hidden>
+            <p class="eyebrow">07 · Git ist dein Code-Zeitreisebuch</p>
+            <h2 id="title-8">Git merkt sich deine Zwischenstände</h2>
+            <p class="lead">Wenn ein Umbau schiefgeht, kannst du nachsehen, was du geändert hast. Git ist ein Werkzeug auf deinem Computer – wie ein Speicherbuch für Code.</p>
+            <div class="two-col">
+                <div class="note">
+                    <h3>Die Begriffe, ganz einfach</h3>
+                    <p><strong>Änderung:</strong> Du hast etwas am Spiel umgebaut.<br><strong>Commit:</strong> Ein gespeicherter Zwischenstand mit einer kurzen Nachricht.<br><strong>Branch:</strong> Eine getrennte Probier-Spur, wenn du Neues testen willst.</p>
+                </div>
+                <div class="note gold-note">
+                    <h3>Deine kleine Zeitreise</h3>
+                    <p>Kaputten Zwischenstand entdeckt? Mit Git kannst du Änderungen vergleichen und zu einem früheren gespeicherten Stand zurückkehren – am besten mit einem Erwachsenen, der sich damit auskennt.</p>
+                </div>
+            </div>
+            <div class="callout"><strong>Wichtig:</strong> Git ist das Werkzeug. GitHub ist eine Webseite, auf der ein Team sein Git-Projekt gemeinsam ablegen kann.</div>
+        </section>
+
+        <section class="slide" data-title="Vom Computer ins Internet" aria-labelledby="title-9" hidden>
+            <p class="eyebrow">08 · Von deinem Rechner zu allen anderen</p>
+            <h2 id="title-9">GitHub Pages veröffentlicht dein Spiel</h2>
+            <p class="lead">So kommt eine fertige Änderung vom eigenen Computer auf die Webseite:</p>
+            <div class="pipeline">
+                <article class="card"><span class="number">1</span><h3>Ändern</h3><p>Du probierst eine Idee auf deinem Computer aus.</p></article>
+                <article class="card"><span class="number">2</span><h3>Commit</h3><p>Git speichert einen benannten Zwischenstand.</p></article>
+                <article class="card"><span class="number">3</span><h3>Push</h3><p>Git schickt deine gespeicherten Stände zu GitHub.</p></article>
+                <article class="card"><span class="number">4</span><h3>Veröffentlichen</h3><p>GitHub Pages baut daraus automatisch die Webseite.</p></article>
+                <article class="card"><span class="number">5</span><h3>Spielen</h3><p>Andere öffnen den Link und probieren dein Spiel aus.</p></article>
+            </div>
+            <div class="callout"><strong>Push heißt nicht sofort live:</strong> GitHub braucht manchmal einen kurzen Moment zum Veröffentlichen. Den Fortschritt sieht man im Reiter „Actions“ des Projekts.</div>
+        </section>
+
+        <section class="slide" data-title="Die Git-Befehle" aria-labelledby="title-10" hidden>
+            <p class="eyebrow">09 · Vier Befehle für die Reise</p>
+            <h2 id="title-10">Diese vier Dinge machen den Ablauf klar</h2>
+            <p class="lead">Die Befehle werden in einem Terminal ausgeführt – einem Textfenster, in dem du deinem Computer Anweisungen gibst.</p>
+            <div class="terminal">
+                <div class="terminal-line"><code>git status</code><span>Was habe ich geändert?</span></div>
+                <div class="terminal-line"><code>git add index.html</code><span>Diese Datei für den nächsten Speicherstand vormerken.</span></div>
+                <div class="terminal-line"><code>git commit -m "Schiff schneller"</code><span>Änderung mit einer Nachricht speichern.</span></div>
+                <div class="terminal-line"><code>git push</code><span>Gespeicherte Änderungen zu GitHub schicken.</span></div>
+            </div>
+            <div class="callout">Du musst die Befehle nicht auswendig lernen. Wichtig ist die Reihenfolge: <strong>ansehen → vormerken → speichern → hochladen.</strong></div>
+        </section>
+
+        <section class="slide" data-title="Deine Mission" aria-labelledby="title-11" hidden>
+            <p class="eyebrow">10 · Du bist dran</p>
+            <h2 id="title-11">Die Mission: Mach es zu deinem Spiel</h2>
+            <p class="lead">So kannst du von einer Spielidee zu einer eigenen Version kommen:</p>
+            <ol class="challenge-list">
+                <li><span><strong>Wähle eine Idee.</strong> Was ist anders als in Neon Rift? Such dir erst mal eine Sache aus.</span></li>
+                <li><span><strong>Finde die Stelle.</strong> Öffne <code>index.html</code> in einem Code-Editor und suche nach dem Wort <code>speed</code>, <code>color</code> oder <code>spawnEnemy</code>.</span></li>
+                <li><span><strong>Ändere eine Kleinigkeit.</strong> Zum Beispiel die Bewegung, eine Farbe oder wie viele Gegner auftauchen.</span></li>
+                <li><span><strong>Speichern und ausprobieren.</strong> Öffne das Spiel im Browser. Ist es besser? Gibt es noch einen Fehler?</span></li>
+                <li><span><strong>Wenn du zufrieden bist:</strong> Git speichert den Stand und GitHub Pages macht deine Änderung online sichtbar.</span></li>
+            </ol>
+            <div class="callout"><strong>Du darfst alles erfinden.</strong> Fang klein an. Wenn eine Änderung funktioniert, kannst du die nächste ausprobieren.</div>
+        </section>
+    </main>
+
+    <footer class="footer-nav">
+        <div class="slide-counter" id="counter" aria-live="polite">01 / 10</div>
+        <span class="keyboard-tip">Tipp: Mit ← und → blättern</span>
+        <div class="nav-actions">
+            <button class="nav-button" id="previous" type="button" aria-label="Vorherige Folie">← Zurück</button>
+            <button class="nav-button" id="next" type="button">Weiter →</button>
+        </div>
+    </footer>
+    <script>
+        (function () {
+            "use strict";
+            const slides = Array.from(document.querySelectorAll(".slide"));
+            const counter = document.getElementById("counter");
+            const progress = document.getElementById("progress");
+            const progressTrack = document.querySelector(".progress-track");
+            const previous = document.getElementById("previous");
+            const next = document.getElementById("next");
+            let current = 0;
+
+            function showSlide(index) {
+                current = Math.max(0, Math.min(slides.length - 1, index));
+                slides.forEach((slide, slideIndex) => {
+                    slide.hidden = slideIndex !== current;
+                });
+                const number = current + 1;
+                counter.textContent = String(number).padStart(2, "0") + " / " + String(slides.length).padStart(2, "0");
+                progress.style.width = (number / slides.length * 100) + "%";
+                progressTrack.setAttribute("aria-valuenow", String(number));
+                previous.disabled = current === 0;
+                next.textContent = current === slides.length - 1 ? "Fertig ✓" : "Weiter →";
+                next.setAttribute("aria-label", current === slides.length - 1 ? "Zur ersten Folie" : "Nächste Folie");
+                document.title = slides[current].dataset.title + " — Lernfolien Neon Rift";
+            }
+
+            previous.addEventListener("click", () => showSlide(current - 1));
+            next.addEventListener("click", () => showSlide(current === slides.length - 1 ? 0 : current + 1));
+            document.addEventListener("keydown", (event) => {
+                if (event.altKey || event.ctrlKey || event.metaKey) return;
+                if (event.key === "ArrowRight" || event.key === "PageDown") {
+                    event.preventDefault();
+                    showSlide(current + 1);
+                } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+                    event.preventDefault();
+                    showSlide(current - 1);
+                } else if (event.key === "Home") {
+                    showSlide(0);
+                } else if (event.key === "End") {
+                    showSlide(slides.length - 1);
+                }
+            });
+
+            showSlide(0);
+        })();
+    </script>
+</body>
+</html>
