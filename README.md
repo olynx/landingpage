@@ -1,8 +1,16 @@
-# Neon Rift
+# Rift Arcade
 
-A neon arcade survival game that runs entirely in the browser. Survive enemy
-waves, take down a Rift Warden every three waves, and choose an upgrade between
-rounds. Your personal best is saved in your browser.
+Eine kleine Browser-Spielesammlung. Die zentrale Spieleübersicht ist unter
+`index.html` erreichbar.
+
+## Spiele
+
+- **Neon Rift** (`neon-rift.html`): Überlebe Gegnerwellen, besiege alle drei
+  Wellen einen Rift Warden und wähle zwischen den Runden ein Upgrade. Der
+  persönliche Rekord wird im Browser gespeichert.
+- **Neon Surge** (`neon-surge.html`): Ein Side-Scroller mit Sprüngen,
+  Plattformen, Schwertkämpfen und Bossen. Nach jedem Sektor wartet ein
+  zufälliges Upgrade.
 
 ## Lernfolien
 
@@ -12,15 +20,24 @@ eigenen Spiel umbauen kannst.
 
 ## Play
 
-Open `index.html` locally, or publish the repository with GitHub Pages. No
-build step or server is required.
+Öffne `index.html` lokal oder veröffentliche das Repository mit GitHub Pages.
+Es ist kein Build-Schritt und kein Server erforderlich.
 
-## Controls
+## Neon Rift-Steuerung
 
-- **WASD** or **arrow keys** — move
-- **Mouse** — aim; hold the left button to fire
-- **Space** — fire toward the nearest enemy
-- **Shift** — dash
-- **Escape** — pause or resume
-- **Touchscreens** — drag the left side to move; touch and hold the right side
-  to aim and fire
+- **WASD** oder **Pfeiltasten** — bewegen
+- **Maus** — zielen; linke Taste halten zum Schießen
+- **Leertaste** — auf den nächsten Gegner schießen
+- **Shift** — Dash
+- **Escape** — pausieren oder fortsetzen
+- **Touchscreen** — links ziehen zum Bewegen; rechts halten zum Zielen und Schießen
+
+## Neon Surge-Steuerung
+
+- **A / D** oder **Pfeiltasten links / rechts** — laufen
+- **Leertaste**, **W** oder **Pfeil hoch** — springen; halten für automatische Sprünge
+- **J** oder **Mausklick** — Schwertschlag
+- **Shift** — Dash
+- **E** — Nova-Angriff
+- **Escape** — pausieren oder fortsetzen
+- **Touchscreen** — Bildschirmtasten für Laufen, Springen, Schwertschlag, Dash und Nova
